@@ -24,7 +24,7 @@ S1 = ["miễn dịch", "sinh học phân tử", "PCR", "realtime", "real-time", 
       "di truyền", "HPV", "giải phẫu bệnh", "mô bệnh học", "hóa mô miễn dịch", "hoá mô miễn dịch", "tế bào học",
       "Roche", "cobas", "Elecsys", "Ventana", "BenchMark", "LightCycler", "MagNA Pure", "AVENIO", "CoaguChek",
       "Accu-Chek", "Liat", "HbA1c", "axit nucleic", "acid nucleic", "sàng lọc máu", "tải lượng virus"]
-# Nhóm chỉ giữ khi gói có nhắc Roche/cobas (nhãn Roche)
+# Nhóm xét nghiệm khác (giữ cả khi không nhắc Roche; gói có Roche được gắn nhãn riêng)
 S2 = ["sinh hóa", "sinh hoá", "huyết học", "đông máu", "nước tiểu", "khí máu", "điện giải", "đường huyết", "HbA1c",
       "miễn dịch", "dấu ấn ung thư", "hormon", "tim mạch", "xét nghiệm"]
 BROAD = ["xét nghiệm", "hóa chất", "hoá chất", "sinh phẩm", "thuốc thử", "in vitro", "IVD", "chẩn đoán"]
@@ -58,7 +58,17 @@ G_GP = ['giải phẫu bệnh', 'mô bệnh học', 'hóa mô miễn dịch', 'h
         'sáp parafin', 'sáp paraffin', 'lam nhuộm', 'cắt mô', 'đúc mô', 'xử lý mô', 'microtome', 'fish', 'sish', 'her2', 'pd-l1',
         'ki-67', 'ki67']
 NOT_ROCHE = ['test nhanh', 'que thử', 'khay thử', 'cassette', 'sắc ký', 'kit test nhanh', 'thử nhanh']
-GROUPS = [('Miễn dịch', G_MD), ('Sinh học phân tử', G_SH), ('Giải phẫu bệnh', G_GP)]
+G_SHOA = ['sinh hóa', 'sinh hoá', 'glucose', 'cholesterol', 'triglycerid', 'triglyceride', 'urea', 'ure', 'creatinin',
+          'creatinine', 'ast', 'alt', 'got', 'gpt', 'ggt', 'bilirubin', 'albumin', 'protein toàn phần', 'acid uric', 'axit uric',
+          'amylase', 'hdl', 'ldl', 'ck-mb', 'crp', 'ldh', 'alp', 'lipase', 'calci', 'calcium', 'magie', 'sắt huyết thanh',
+          'phospho', 'cholinesterase', 'microalbumin', 'hba1c', 'đường huyết']
+G_HH = ['huyết học', 'tế bào máu', 'công thức máu', 'cbc', 'hồng cầu lưới', 'ly giải hồng cầu', 'dung dịch pha loãng máy huyết học']
+G_DM = ['đông máu', 'aptt', 'fibrinogen', 'd-dimer', 'thrombin', 'prothrombin', 'thromboplastin', 'pt-inr', 'inr']
+G_NT = ['nước tiểu', 'urine', 'cặn nước tiểu']
+G_KM = ['khí máu', 'blood gas']
+G_DG = ['điện giải', 'ise', 'na/k', 'na+', 'k+', 'cl-', 'điện cực']
+GROUPS = [('Miễn dịch', G_MD), ('Sinh học phân tử', G_SH), ('Giải phẫu bệnh', G_GP), ('Sinh hóa', G_SHOA),
+          ('Huyết học', G_HH), ('Đông máu', G_DM), ('Nước tiểu', G_NT), ('Khí máu', G_KM), ('Điện giải', G_DG)]
 BRAND_GROUP = {'cobas e (miễn dịch)': 'Miễn dịch', 'Elecsys': 'Miễn dịch', 'cobas c (sinh hóa)': 'Sinh hóa',
                'Tina-quant': 'Sinh hóa', 'cobas integra': 'Sinh hóa', 'cobas pro': 'Sinh hóa', 'cobas pure': 'Sinh hóa',
                'cobas b (khí máu)': 'Khí máu', 'cobas u (nước tiểu)': 'Nước tiểu', 'cobas t (đông máu)': 'Đông máu',
@@ -210,8 +220,8 @@ def main():
         specs = {i['name']: i.get('spec', '') for i in (e.get('items') or [])}
         ig = [groups_of(i + ' ' + specs.get(i, ''), i) for i in o['items']]
         hit = any(ig) or bool(nh)
-        if o['s1'] and not o['items']:
-            hit = hit or bool(groups_of(o['name'] + ' ' + ' '.join(o['lots']))) or has(o['name'], S1)
+        if (o['s1'] or o.get('s2')) and not o['items']:
+            hit = hit or bool(groups_of(o['name'] + ' ' + ' '.join(o['lots']))) or has(o['name'], S1) or has(o['name'], S2)
         if not hit: continue
         o['nh'] = nh; o['ig'] = ig
         keep[n] = o
@@ -231,7 +241,7 @@ def main():
         if x.get('publicDate'): row.update(startAt=dm(x['publicDate']), publicAt=dfull(x['publicDate']))
         if x.get('bidCloseDate'): row.update(closeAt=dm(x['bidCloseDate']), closeFull=dfull(x['bidCloseDate']), closeTime=x['bidCloseDate'][11:16])
         row['lk'] = lk
-        if not o['s1']: row['mr'] = 1
+        if not (o['s1'] or o.get('s2')): row['mr'] = 1
         if has(inv, QL): row['qlda'] = 1
         if o['nh']: row['nhan'] = o['nh']; row['roche'] = 1
         sc = dict(row)
@@ -392,7 +402,9 @@ def hd(C, Y):
     for n, v in C.items():
         x = v['x']; code = x.get('investorCode') or ''; inv = first(x.get('investorName'))
         if not code or not has(inv, INVOK): continue
+        if x.get('bidField') in ('XL', 'TV', 'PTV') or (x.get('investField') or [''])[0] in ('XL', 'TV'): continue
         name = first(x.get('bidName')); form = x.get('bidForm') or ''
+        if has(name, ['xây lắp', 'xây dựng', 'cải tạo', 'thi công', 'tư vấn', 'giám sát', 'thiết kế', 'sửa chữa nhà', 'lắp đặt hệ thống điện']): continue
         bud = num(first(x.get('bidPrice')) if isinstance(x.get('bidPrice'), list) else x.get('bidPrice'))
         if d10(x.get('publicDate')) == T:
             ev.append(['tbmt', n, code, name, '', x['publicDate'], x.get('bidCloseDate') or '', form, x['id'], '', bud, '', 0, str(x.get('notifyVersion') or '')])
