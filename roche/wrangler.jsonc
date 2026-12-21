@@ -3,7 +3,6 @@
   "name": "dauthau-roche",
   "main": "worker.js",
   "compatibility_date": "2026-06-01",
-  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*"] }
-  // Bước 2: thêm KV lưu người đăng ký email, ví dụ:
-  // ,"kv_namespaces": [{ "binding": "SUBS", "id": "<ID KV>" }]
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "kv_namespaces": [{ "binding": "SUBS", "id": "cc4de602c13d402fa2513372ee987551" }]
 }
