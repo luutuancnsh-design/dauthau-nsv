@@ -1,0 +1,7 @@
+# Theo dõi đấu thầu Roche
+
+Công cụ theo dõi nội bộ (không phải website chính thức của Roche). Lọc gói thầu trên muasamcong liên quan miễn dịch, sinh học phân tử, giải phẫu bệnh và sản phẩm Roche (cobas, Elecsys, Ventana…).
+
+- Website: Cloudflare Worker `dauthau-roche`, thư mục gốc `roche/` (worker.js + file tĩnh).
+- Dữ liệu: `roche/data/`, cập nhật bởi `python3 roche/tools/run.py` (chạy từ gốc repo).
+- Email: người xem đăng ký trên tab Theo dõi; lưu trong KV `SUBS`; task cập nhật gửi email tóm tắt bằng `roche/tools/digest.py`.

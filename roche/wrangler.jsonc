@@ -1,0 +1,9 @@
+{
+  // Website "Theo dõi đấu thầu Roche" – Cloudflare Worker, gốc là thư mục roche/
+  "name": "dauthau-roche",
+  "main": "worker.js",
+  "compatibility_date": "2026-06-01",
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*"] }
+  // Bước 2: thêm KV lưu người đăng ký email, ví dụ:
+  // ,"kv_namespaces": [{ "binding": "SUBS", "id": "<ID KV>" }]
+}
