@@ -24,6 +24,9 @@ S1 = ["miễn dịch", "sinh học phân tử", "PCR", "realtime", "real-time", 
       "di truyền", "HPV", "giải phẫu bệnh", "mô bệnh học", "hóa mô miễn dịch", "hoá mô miễn dịch", "tế bào học",
       "Roche", "cobas", "Elecsys", "Ventana", "BenchMark", "LightCycler", "MagNA Pure", "AVENIO", "CoaguChek",
       "Accu-Chek", "Liat", "HbA1c", "axit nucleic", "acid nucleic", "sàng lọc máu", "tải lượng virus"]
+# Nhóm chỉ giữ khi gói có nhắc Roche/cobas (nhãn Roche)
+S2 = ["sinh hóa", "sinh hoá", "huyết học", "đông máu", "nước tiểu", "khí máu", "điện giải", "đường huyết", "HbA1c",
+      "miễn dịch", "dấu ấn ung thư", "hormon", "tim mạch", "xét nghiệm"]
 BROAD = ["xét nghiệm", "hóa chất", "hoá chất", "sinh phẩm", "thuốc thử", "in vitro", "IVD", "chẩn đoán"]
 INV = ["bệnh viện", "trung tâm y tế", "kiểm soát bệnh tật", "chẩn đoán", "huyết học", "truyền máu", "pasteur",
        "vệ sinh dịch tễ", "viện", "y tế", "phòng khám"]
@@ -59,7 +62,7 @@ GROUPS = [('Miễn dịch', G_MD), ('Sinh học phân tử', G_SH), ('Giải ph�
 BRAND_GROUP = {'cobas e (miễn dịch)': 'Miễn dịch', 'Elecsys': 'Miễn dịch', 'cobas c (sinh hóa)': 'Sinh hóa',
                'Tina-quant': 'Sinh hóa', 'cobas integra': 'Sinh hóa', 'cobas pro': 'Sinh hóa', 'cobas pure': 'Sinh hóa',
                'cobas b (khí máu)': 'Khí máu', 'cobas u (nước tiểu)': 'Nước tiểu', 'cobas t (đông máu)': 'Đông máu',
-               'CoaguChek': 'Đông máu', 'Accu-Chek': 'Đường huyết', 'cobas SHPT': 'Sinh học phân tử',
+               'CoaguChek': 'Đông máu', 'Accu-Chek': 'Đường huyết', 'cobas m (huyết học)': 'Huyết học', 'cobas 6500 (nước tiểu)': 'Nước tiểu', 'cobas SHPT': 'Sinh học phân tử',
                'cobas Liat': 'Sinh học phân tử', 'LightCycler': 'Sinh học phân tử', 'MagNA Pure': 'Sinh học phân tử',
                'AVENIO': 'Sinh học phân tử', 'Ventana': 'Giải phẫu bệnh', 'BenchMark': 'Giải phẫu bệnh'}
 NONLAB = ['khử khuẩn', 'sát khuẩn', 'lọc thận', 'thẩm phân', 'rửa tay', 'vắc xin', 'vaccine', 'tiêm chủng',
@@ -110,10 +113,12 @@ def collect():
         rng = (T + 'T00:00:00', T + 'T23:59:59')
         for k in S1: jobs.append(('s1', k, df, rng, ("notifyNo", "bidName"), None))
         for k in BROAD: jobs.append(('br', k, df, rng, ("notifyNo", "bidName"), HH))
+        for k in S2: jobs.append(('s2', k, df, rng, ("notifyNo", "bidName"), None))
         for k in INV: jobs.append(('inv', k, df, rng, ("investorName",), HH))
     rng = (D3 + 'T00:00:00', T + 'T23:59:59')
     for k in S1: jobs.append(('s1', k, 'publicDateKqlcnt', rng, ("notifyNo", "bidName"), None))
     for k in BROAD: jobs.append(('br', k, 'publicDateKqlcnt', rng, ("notifyNo", "bidName"), HH))
+    for k in S2: jobs.append(('s2', k, 'publicDateKqlcnt', rng, ("notifyNo", "bidName"), None))
     for k in INV: jobs.append(('inv', k, 'publicDateKqlcnt', rng, ("investorName",), HH))
     def run(j):
         src, k, df, rng, fl, ex = j
@@ -174,8 +179,9 @@ def main():
         if has(inv, ['thú y', 'chăn nuôi', 'thủy sản', 'nông nghiệp']): continue
         med = has(inv, INVOK)
         s1 = 's1' in src and has(name, S1)
-        if not (s1 or med): continue
-        cand[n] = dict(x=x, name=name, inv=inv, pub=pub, clo=clo, kq=kq, kq3=kq3, s1=s1, med=med, src=sorted(src))
+        s2 = 's2' in src and has(name, S2)
+        if not (s1 or med or s2): continue
+        cand[n] = dict(x=x, name=name, inv=inv, pub=pub, clo=clo, kq=kq, kq3=kq3, s1=s1, med=med, s2=s2, src=sorted(src))
     log('sau loc ten', len(cand))
 
     def fetch(n):
