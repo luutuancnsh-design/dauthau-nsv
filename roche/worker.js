@@ -6,7 +6,9 @@ const EMAIL = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[a-z]{2,}$/i;
 const tok = () => [...crypto.getRandomValues(new Uint8Array(18))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const esc = (s) => String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
 const key = (e) => 'sub:' + e.toLowerCase();
-const isAdmin = (req, env, url) => env.ADMIN_KEY && (req.headers.get('x-key') === env.ADMIN_KEY || url.searchParams.get('key') === env.ADMIN_KEY);
+const ADMIN_HASH = '60e81e20e8db91bf65e66d2f59c7fd756c301d8db7519cfec7511f12cb20c15c';
+const sha = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const isAdmin = async (req, env, url) => { const k = (req.headers.get('x-key') || url.searchParams.get('key') || '').trim(); if (!k) return false; if (env.ADMIN_KEY && k === String(env.ADMIN_KEY).trim()) return true; return (await sha(k)) === ADMIN_HASH; };
 const clean = (follows) => (Array.isArray(follows) ? follows : []).slice(0, 200)
   .filter((f) => f && typeof f.code === 'string' && /^[a-z0-9]{4,20}$/i.test(f.code))
   .map((f) => ({ code: f.code, name: String(f.name || '').slice(0, 200) }));
@@ -70,7 +72,7 @@ async function api(req, env, url) {
 
   // ----- dành cho task cập nhật -----
   if (p === '/api/admin/subs') {
-    if (!isAdmin(req, env, url)) return J({ ok: false }, 403);
+    if (!(await isAdmin(req, env, url))) return J({ ok: false }, 403);
     const out = []; let cursor;
     do {
       const l = await KV.list({ prefix: 'sub:', cursor });
@@ -80,7 +82,7 @@ async function api(req, env, url) {
     return J({ ok: true, subs: out });
   }
   if (p === '/api/admin/mark' && req.method === 'POST') {
-    if (!isAdmin(req, env, url)) return J({ ok: false }, 403);
+    if (!(await isAdmin(req, env, url))) return J({ ok: false }, 403);
     const b = await req.json().catch(() => ({}));
     const rec = await KV.get(key(String(b.email || '')), 'json');
     if (!rec) return J({ ok: false, error: 'not found' }, 404);

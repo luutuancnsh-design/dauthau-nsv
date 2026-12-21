@@ -3,6 +3,7 @@
   "name": "dauthau-roche",
   "main": "worker.js",
   "compatibility_date": "2026-06-01",
+  "keep_vars": true,
   "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "kv_namespaces": [{ "binding": "SUBS", "id": "cc4de602c13d402fa2513372ee987551" }]
 }
