@@ -77,28 +77,78 @@ BRAND_GROUP = {'cobas e (miễn dịch)': 'Miễn dịch', 'Elecsys': 'Miễn d�
                'AVENIO': 'Sinh học phân tử', 'Ventana': 'Giải phẫu bệnh', 'BenchMark': 'Giải phẫu bệnh'}
 NONLAB = ['khử khuẩn', 'sát khuẩn', 'lọc thận', 'thẩm phân', 'rửa tay', 'vắc xin', 'vaccine', 'tiêm chủng',
           'huyết thanh kháng', 'kháng độc tố', 'kháng dại', 'globulin miễn dịch', 'immunoglobulin', 'ức chế miễn dịch',
-          'thuốc', 'mũ', 'găng']
+          'thuốc', 'mũ', 'găng', 'giặt', 'tẩy rửa', 'javen', 'hypoclorit', 'cloramin', 'chloramin', 'bề mặt', 'xà phòng', 'nước rửa tay', 'ngâm dụng cụ']
 
-def groups_of(text, name=None):
-    s = norm(text)
-    if name is not None:
-        t = item_type(name)
-        if t in (None, 'Thuốc'): return set()
-        nn = norm(name)
-        if has(nn, ['bơm tiêm', 'kim tiêm', 'dầu parafin', 'dầu paraffin', 'găng', 'khẩu trang']): return set()
-        if re.match(r'^(test|que|khay|bộ test|kit test|cassette test)\b', nn) and not has(s, ['elecsys', 'cobas', 'roche']): return set()
-        if t == 'Vật tư':
-            g = set()
-            if has(s, ['pcr', 'realtime', 'tách chiết', 'nucleic', 'giải trình tự']): g.add('Sinh học phân tử')
-            if has(s, ['giải phẫu bệnh', 'mô bệnh học', 'hóa mô', 'hoá mô', 'cắt mô', 'đúc mô', 'xử lý mô', 'microtome', 'lam nhuộm', 'sáp parafin', 'sáp paraffin', 'nến parafin']): g.add('Giải phẫu bệnh')
-            return g
-    if has(s, NONLAB) and not has(s, ['xét nghiệm', 'thuốc thử']): return set()
-    g = set()
-    for name, kws in GROUPS:
-        if has(s, kws): g.add(name)
-    if 'Giải phẫu bệnh' in g and has(s, ['hóa mô', 'hoá mô', 'ihc']): g.discard('Miễn dịch')
-    if 'Miễn dịch' in g and has(s, NOT_ROCHE) and not has(s, ['elecsys', 'cobas', 'roche']): g.discard('Miễn dịch')
-    return g
+# ---- Phân loại từng mặt hàng theo nhóm xét nghiệm (chấm điểm từ khóa) ----
+# (từ khóa, điểm): tên hàng x3, tên phần/lô x1.5, YCKT x1
+KW = {
+ 'Huyết học': [('huyết học', 4), ('công thức máu', 4), ('tế bào máu', 4), ('phân loại bạch cầu', 4), ('phân biệt bạch cầu', 4),
+   ('thành phần bạch cầu', 4), ('cbc', 4), ('hồng cầu lưới', 4), ('hemoglobin', 2), ('hgb', 3), ('celltac', 4), ('mek-', 4),
+   ('hemolynac', 4), ('isotonac', 4), ('cleanac', 4), ('hematology', 4), ('5-diff', 4), ('3-diff', 4), ('ly giải', 2), ('lyse', 2),
+   ('lysing', 2), ('pha loãng', 2), ('diluent', 2), ('bạch cầu', 2), ('hồng cầu', 2), ('tiểu cầu', 2), ('dung dịch đếm', 3),
+   ('sheath', 1), ('wbc', 3), ('rbc', 3), ('plt', 3), ('nrbc', 3), ('máy đếm tế bào', 4)],
+ 'Sinh hóa': [('sinh hóa', 4), ('sinh hoá', 4), ('glucose', 3), ('cholesterol', 3), ('triglycerid', 3), ('urea', 3), ('ure', 3),
+   ('bun', 3), ('creatinin', 3), ('creatinine', 3), ('ast', 3), ('alt', 3), ('got', 3), ('gpt', 3), ('ggt', 3), ('gamma gt', 3),
+   ('bilirubin', 3), ('albumin', 3), ('protein toàn phần', 3), ('total protein', 3), ('acid uric', 3), ('axit uric', 3), ('uric acid', 3),
+   ('amylase', 3), ('hdl', 3), ('ldl', 3), ('ck-mb', 3), ('ck-nac', 3), ('crp', 3), ('ldh', 3), ('alp', 3), ('phosphatase kiềm', 3),
+   ('lipase', 3), ('calci', 3), ('calcium', 3), ('magie', 3), ('magnesium', 3), ('sắt', 2), ('iron', 2), ('phospho', 3),
+   ('cholinesterase', 3), ('microalbumin', 3), ('hba1c', 4), ('hemoglobin a1c', 4), ('hồng cầu bảo vệ hba1c', 4), ('lactat', 3), ('amoniac', 3),
+   ('ammonia', 3), ('ethanol', 1), ('apo a', 3), ('apo b', 3), ('lp(a)', 3), ('homocystein', 3), ('rf', 2), ('aso', 2), ('transferrin', 3)],
+ 'Miễn dịch': [(k, 3) for k in G_MD] + [('miễn dịch', 4), ('cancer antigen', 3), ('dấu ấn ung thư', 4)],
+ 'Đông máu': [('đông máu', 4), ('aptt', 4), ('fibrinogen', 4), ('d-dimer', 4), ('ddimer', 4), ('thrombin', 3), ('prothrombin', 4),
+   ('thromboplastin', 4), ('inr', 3), ('pt', 2), ('tq', 2), ('tck', 3), ('yếu tố đông máu', 4), ('lupus', 3), ('antithrombin', 4),
+   ('protein c', 3), ('protein s', 3), ('cacl2', 3), ('canxi clorua', 3), ('calcium chloride', 3), ('coagulation', 4), ('thrombolyzer', 4),
+   ('owren', 3), ('heparin anti-xa', 4), ('anti xa', 4)],
+ 'Nước tiểu': [('nước tiểu', 4), ('urine', 4), ('cặn nước tiểu', 4), ('que thử nước tiểu', 4), ('thông số nước tiểu', 4), ('tỷ trọng', 2),
+   ('urilyzer', 4), ('urinalysis', 4)],
+ 'Khí máu': [('khí máu', 4), ('blood gas', 4), ('pco2', 3), ('po2', 3), ('khí trong máu', 4), ('cartridge khí', 4)],
+ 'Điện giải': [('điện giải', 4), ('ise', 3), ('na/k', 3), ('na+', 3), ('k+', 3), ('cl-', 3), ('natri, kali', 3),
+   ('electrolyte', 4), ('ion đồ', 3), ('natri', 2), ('kali', 2), ('clorua', 1)],
+ 'Sinh học phân tử': [(k, 3) for k in G_SH] + [('sinh học phân tử', 4), ('tách chiết', 4), ('pcr', 4)],
+ 'Giải phẫu bệnh': [(k, 3) for k in G_GP] + [('giải phẫu bệnh', 4), ('hóa mô miễn dịch', 5), ('hoá mô miễn dịch', 5)],
+}
+def _score(text, w, sc):
+    t = norm(text)
+    if not t: return
+    t = re.sub(r'\bca\s*-?\s*(125|15-3|19-9|72-4|242)', 'cancer antigen', t)
+    for g, kws in KW.items():
+        best = 0
+        for k, p in kws:
+            if re.search(r'(?<![\w])' + re.escape(norm(k)) + r'(?![\w])', t): best += p
+        if best: sc[g] = sc.get(g, 0) + min(best, 8) * w
+def classify(name, spec='', lot=''):
+    """Trả về tập nhóm xét nghiệm của MỘT mặt hàng (nhóm điểm cao nhất; hòa thì lấy cả)."""
+    t = item_type(name)
+    if t in (None, 'Thuốc'): return set()
+    nn = norm(name); full = norm(' '.join([name, spec, lot]))
+    if has(nn, ['bơm tiêm', 'kim tiêm', 'dầu parafin', 'dầu paraffin', 'găng', 'khẩu trang', 'giấy in', 'mực in']): return set()
+    if has(full, NONLAB) and not has(full, ['xét nghiệm', 'thuốc thử']): return set()
+    if re.match(r'^(test|que|khay|bộ test|kit test|cassette test)\b', nn) and not has(full, ['elecsys', 'cobas', 'roche', 'nước tiểu']): return set()
+    sc = {}
+    _score(name, 3, sc); _score(lot, 1.5, sc); _score(spec[:1500], 1, sc)
+    # quy tắc riêng
+    if has(full, ['hba1c', 'hemoglobin a1c']): sc['Sinh hóa'] = sc.get('Sinh hóa', 0) + 20; sc.pop('Huyết học', None)
+    if has(full, ['tách chiết', 'dna', 'rna', 'nucleic', 'pcr']) and has(nn, ['ly giải', 'lysis', 'lyse']): sc.pop('Huyết học', None)
+    if has(full, ['hóa mô', 'hoá mô', 'ihc']): sc.pop('Miễn dịch', None)
+    if has(nn, ['túi', 'ống thông', 'sonde', 'bô', 'bình', 'tã', 'bỉm', 'dẫn lưu']): sc.pop('Nước tiểu', None)
+    if has(full, ['phẫu thuật', 'cắt đốt', 'nội soi', 'điện tim', 'holter', 'điện não', 'monitor', 'khử rung']): sc.pop('Điện giải', None); sc.pop('Nước tiểu', None)
+    elif has(nn, ['điện cực']) and has(norm(name + ' ' + lot), ['điện giải', 'ise', 'natri', 'kali', 'sodium', 'potassium', 'chloride', 'clorua', 'na+', 'k+', 'tham chiếu', 'reference']):
+        sc['Điện giải'] = sc.get('Điện giải', 0) + 12
+    if has(full, ['ma túy', 'ma tuý', 'nồng độ cồn', 'chất gây nghiện']): return set()
+    if has(full, ['nước tiểu', 'urine']) and 'Sinh hóa' in sc and sc.get('Nước tiểu', 0) >= 6: sc.pop('Sinh hóa', None)
+    if t == 'Vật tư':
+        sc = {g: v for g, v in sc.items() if g in ('Sinh học phân tử', 'Giải phẫu bệnh', 'Đông máu', 'Điện giải', 'Khí máu') and v >= 6}
+        if not has(full, ['xét nghiệm', 'pcr', 'mô', 'huyết học', 'đông máu', 'nước tiểu', 'máu lắng', 'cuvet', 'cóng', 'tách chiết', 'điện cực', 'điện giải', 'khí máu']): sc = {}
+    if 'Miễn dịch' in sc and has(full, NOT_ROCHE) and not has(full, ['elecsys', 'cobas', 'roche']): sc.pop('Miễn dịch', None)
+    if not sc: return set()
+    m = max(sc.values())
+    if m < 4: return set()
+    return {g for g, v in sc.items() if v >= m * 0.8}
+def groups_of(text, name=None, lot=''):
+    if name is not None: return classify(name, text, lot)
+    sc = {}; _score(text, 1, sc)
+    if not sc: return set()
+    m = max(sc.values()); return {g for g, v in sc.items() if v >= m * 0.8 and v >= 3}
 def rows_sp(item_groups, nh):
     from collections import Counter
     c = Counter()
@@ -190,7 +240,7 @@ def main():
         med = has(inv, INVOK)
         s1 = 's1' in src and has(name, S1)
         s2 = 's2' in src and has(name, S2)
-        if not (s1 or med or s2): continue
+        if not (s1 or med): continue
         cand[n] = dict(x=x, name=name, inv=inv, pub=pub, clo=clo, kq=kq, kq3=kq3, s1=s1, med=med, s2=s2, src=sorted(src))
     log('sau loc ten', len(cand))
 
@@ -217,8 +267,11 @@ def main():
     for n, o in cand.items():
         nh = NH.get(n) or []
         e = o['det'].get('e') or {}
-        specs = {i['name']: i.get('spec', '') for i in (e.get('items') or [])}
-        ig = [groups_of(i + ' ' + specs.get(i, ''), i) for i in o['items']]
+        b_ = o['det'].get('b') or {}
+        trip = [(i['name'], i.get('spec', '') or '', i.get('lot', '') or '') for i in (e.get('items') or [])] + \
+               [(g['item'], ' '.join([g.get('model', ''), g.get('kmh', ''), g.get('hang', '')]), g.get('lot', '') or '') for g in (b_.get('goods') or [])]
+        if not trip: trip = [(i, '', '') for i in o['items']]
+        ig = [classify(a, sp_, lt) for a, sp_, lt in trip]
         hit = any(ig) or bool(nh)
         if (o['s1'] or o.get('s2')) and not o['items']:
             hit = hit or bool(groups_of(o['name'] + ' ' + ' '.join(o['lots']))) or has(o['name'], S1) or has(o['name'], S2)
@@ -266,7 +319,7 @@ def main():
             for g in goods:
                 it = g['item']; t = item_type(it, name)
                 txt = ' '.join([it, g['model'], g['kmh'], g['hang']])
-                gg = groups_of(txt, it); gn = lib.nhan_batch({'a': txt})['a'] if re.search(r'roche|cobas|elecsys|ventana|lightcycler|magna|avenio|chek|liat|tina', txt, re.I) else []
+                gg = classify(it, ' '.join([g['model'], g['kmh'], g['hang']]), g.get('lot', '')); gn = lib.nhan_batch({'a': txt})['a'] if re.search(r'roche|cobas|elecsys|ventana|lightcycler|magna|avenio|chek|liat|tina', txt, re.I) else []
                 if not gg and not gn: continue
                 spi = rows_sp([gg], gn)
                 if t == 'Thiết bị' and g['dongia'] >= 5e6:
@@ -283,7 +336,7 @@ def main():
         q = v['q']; pkg = q.get('requestQuoteName') or q.get('bidName') or ''
         inv = q.get('investorName') or ''
         if not has(inv, INVOK) or has(pkg, NOISE) or has(inv, ['thú y', 'chăn nuôi', 'thủy sản', 'nông nghiệp']): continue
-        ig = [groups_of(i['name'] + ' ' + i['desc'], i['name']) for i in v['items']]
+        ig = [classify(i['name'], i['desc'] or '', '') for i in v['items']]
         nh = ynh.get(no) or []
         if not (any(ig) or nh): continue
         rf = q.get('requestQuoteFile') or {}
