@@ -71,7 +71,7 @@ def ghi(goc, ev, names, now):
     T, B, cnt = [[] for _ in range(NB)], [[] for _ in range(NB)], {}
     for r in sorted(m.values(), key=lambda r: (r[5], r[1], r[0]), reverse=True):
         (T if r[5][:10] >= ngay(1) else B)[bk(r[2])].append(r)
-        if r[5][:10] >= ngay(14): cnt[r[2]] = cnt.get(r[2], 0) + 1
+        if r[5][:10] >= ngay(7): cnt[r[2]] = cnt.get(r[2], 0) + 1
     for b in range(NB): sv(f'{goc}/t/{b:02d}.json', T[b]); sv(f'{goc}/b/{b:02d}.json', B[b])
     dv = {r[0]: r for r in ld(f'{goc}/donvi.json', [])}
     for c, (nm, pv) in names.items(): dv[c] = [c, nm, pv or (dv[c][2] if c in dv else ''), 0]
