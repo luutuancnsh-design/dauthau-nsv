@@ -23,7 +23,22 @@ def log(*a):
 S1 = ["miễn dịch", "sinh học phân tử", "PCR", "realtime", "real-time", "tách chiết", "giải trình tự", "xét nghiệm gen",
       "di truyền", "HPV", "giải phẫu bệnh", "mô bệnh học", "hóa mô miễn dịch", "hoá mô miễn dịch", "tế bào học",
       "Roche", "cobas", "Elecsys", "Ventana", "BenchMark", "LightCycler", "MagNA Pure", "AVENIO", "CoaguChek",
-      "Accu-Chek", "Liat", "HbA1c", "axit nucleic", "acid nucleic", "sàng lọc máu", "tải lượng virus"]
+      "Accu-Chek", "Liat", "HbA1c", "axit nucleic", "acid nucleic", "sàng lọc máu", "tải lượng virus",
+      "hóa phát quang", "hoá phát quang", "điện hóa phát quang", "điện hoá phát quang", "ECLIA", "ELISA", "hóa mô", "hoá mô",
+      "nhuộm tiêu bản", "cắt tiêu bản", "Combur"]
+ROCHE_KW = ["Roche", "cobas", "Elecsys", "Ventana", "BenchMark", "LightCycler", "MagNA Pure", "AVENIO", "CoaguChek", "Accu-Chek", "Combur", "ECLIA"]
+# Thuốc: tìm rộng theo tên gói, sau đó CHỈ GIỮ gói có thuốc ung thư / thuốc đích / thuốc sinh học (xem onc)
+DRUG_S = ["thuốc", "oncology", "ung thư", "thuốc đích", "thuốc sinh học", "Herceptin", "Avastin", "MabThera", "Tecentriq"]
+G_ONC = 'Thuốc ung thư/sinh học'
+ONC_KW = ['oncology', 'ung thư', 'thuốc đích', 'điều trị đích', 'nhắm trúng đích', 'thuốc sinh học', 'sinh phẩm điều trị',
+          'sinh phẩm tương tự', 'kháng thể đơn dòng', 'herceptin', 'avastin', 'mabthera', 'tecentriq', 'perjeta', 'kadcyla', 'phesgo', 'gazyva', 'alecensa']
+ONC_RE = re.compile(r'(?<!\w)[a-z]{3,}(?:mab|tinib|ciclib|parib)(?!\w)')   # hoạt chất: trastuzumab, bevacizumab, erlotinib...
+DRUG_NO = ['thuốc thử', 'thuốc nhuộm', 'bảo vệ thực vật', 'thuốc lá', 'thuốc nổ', 'phun thuốc', 'bao gói thuốc']
+def is_drug(name): return has(name, ['thuốc']) and not has(name, DRUG_NO)
+def onc(text): t = norm(text); return has(t, ONC_KW) or bool(ONC_RE.search(t))
+ONC_NOT = ['vắc xin', 'vaccine', 'dây truyền', 'bộ dây', 'vi cầu', 'vật liệu', 'kim', 'bơm tiêm', 'túi', 'que', 'test', 'xét nghiệm']
+def onc_item(name, rest=''): return not has(name, ONC_NOT) and onc(name + ' ' + (rest or ''))
+DRUG_PKG = ['oncology', 'điều trị ung thư', 'điều trị đích'] + DRUG_S[4:]   # tên gói không có chữ "thuốc" nhưng là gói thuốc
 # Nhóm xét nghiệm khác (giữ cả khi không nhắc Roche; gói có Roche được gắn nhãn riêng)
 S2 = ["sinh hóa", "sinh hoá", "huyết học", "đông máu", "nước tiểu", "khí máu", "điện giải", "đường huyết", "HbA1c",
       "miễn dịch", "dấu ấn ung thư", "hormon", "tim mạch", "xét nghiệm"]
@@ -31,7 +46,8 @@ BROAD = ["xét nghiệm", "hóa chất", "hoá chất", "sinh phẩm", "thuốc 
 INV = ["bệnh viện", "trung tâm y tế", "kiểm soát bệnh tật", "chẩn đoán", "huyết học", "truyền máu", "pasteur",
        "vệ sinh dịch tễ", "viện", "y tế", "phòng khám"]
 YCBG_KW = ["miễn dịch", "sinh học phân tử", "PCR", "giải phẫu bệnh", "Roche", "cobas", "Elecsys", "Ventana",
-           "hóa chất xét nghiệm", "hoá chất xét nghiệm", "xét nghiệm", "máy xét nghiệm", "sinh phẩm"]
+           "điện hóa phát quang", "hóa phát quang", "ECLIA", "hóa mô", "CoaguChek", "Accu-Chek", "Combur", "LightCycler", "MagNA Pure",
+           "thuốc", "ung thư", "hóa chất xét nghiệm", "hoá chất xét nghiệm", "xét nghiệm", "máy xét nghiệm", "sinh phẩm"]
 INVOK = ['bệnh viện', 'y tế', 'kiểm soát bệnh tật', 'chẩn đoán', 'kiểm nghiệm', 'huyết học', 'truyền máu', 'pasteur',
          'vệ sinh dịch tễ', 'sốt rét', 'dinh dưỡng', 'da liễu', 'phòng khám', 'nội tiết', 'ban quản lý dự án',
          'ban qlda', 'bqlda', 'quản lý dự án', 'viện', 'học viện quân y', 'đại học y']
@@ -56,7 +72,7 @@ G_SH = ['sinh học phân tử', 'pcr', 'realtime', 'real-time', 'real time', 't
 G_GP = ['giải phẫu bệnh', 'mô bệnh học', 'hóa mô miễn dịch', 'hoá mô miễn dịch', 'hóa mô', 'hoá mô', 'ihc', 'tế bào học',
         'hematoxylin', 'eosin', 'papanicolaou', 'pap smear', 'nhuộm he', 'nhuộm h&e', 'nhuộm hóa mô',
         'sáp parafin', 'sáp paraffin', 'lam nhuộm', 'cắt mô', 'đúc mô', 'xử lý mô', 'microtome', 'fish', 'sish', 'her2', 'pd-l1',
-        'ki-67', 'ki67']
+        'ki-67', 'ki67', 'nhuộm tiêu bản', 'cắt tiêu bản', 'cắt vi thể', 'cắt lạnh', 'vùi mô', 'chuyển mô', 'khối nến']
 NOT_ROCHE = ['test nhanh', 'que thử', 'khay thử', 'cassette', 'sắc ký', 'kit test nhanh', 'thử nhanh']
 G_SHOA = ['sinh hóa', 'sinh hoá', 'glucose', 'cholesterol', 'triglycerid', 'triglyceride', 'urea', 'ure', 'creatinin',
           'creatinine', 'ast', 'alt', 'got', 'gpt', 'ggt', 'bilirubin', 'albumin', 'protein toàn phần', 'acid uric', 'axit uric',
@@ -74,7 +90,8 @@ BRAND_GROUP = {'cobas e (miễn dịch)': 'Miễn dịch', 'Elecsys': 'Miễn d�
                'cobas b (khí máu)': 'Khí máu', 'cobas u (nước tiểu)': 'Nước tiểu', 'cobas t (đông máu)': 'Đông máu',
                'CoaguChek': 'Đông máu', 'Accu-Chek': 'Đường huyết', 'cobas m (huyết học)': 'Huyết học', 'cobas 6500 (nước tiểu)': 'Nước tiểu', 'cobas SHPT': 'Sinh học phân tử',
                'cobas Liat': 'Sinh học phân tử', 'LightCycler': 'Sinh học phân tử', 'MagNA Pure': 'Sinh học phân tử',
-               'AVENIO': 'Sinh học phân tử', 'Ventana': 'Giải phẫu bệnh', 'BenchMark': 'Giải phẫu bệnh'}
+               'AVENIO': 'Sinh học phân tử', 'Ventana': 'Giải phẫu bệnh', 'BenchMark': 'Giải phẫu bệnh', 'Combur': 'Nước tiểu', 'ECLIA (điện hóa phát quang)': 'Miễn dịch',
+               **{k: G_ONC for k in ('Herceptin', 'Avastin', 'MabThera', 'Tecentriq', 'Perjeta', 'Kadcyla', 'Phesgo', 'Gazyva', 'Alecensa')}}
 NONLAB = ['khử khuẩn', 'sát khuẩn', 'lọc thận', 'thẩm phân', 'rửa tay', 'vắc xin', 'vaccine', 'tiêm chủng',
           'huyết thanh kháng', 'kháng độc tố', 'kháng dại', 'globulin miễn dịch', 'immunoglobulin', 'ức chế miễn dịch',
           'thuốc', 'mũ', 'găng', 'giặt', 'tẩy rửa', 'javen', 'hypoclorit', 'cloramin', 'chloramin', 'bề mặt', 'xà phòng', 'nước rửa tay', 'ngâm dụng cụ']
@@ -174,11 +191,13 @@ def collect():
         for k in S1: jobs.append(('s1', k, df, rng, ("notifyNo", "bidName"), None))
         for k in BROAD: jobs.append(('br', k, df, rng, ("notifyNo", "bidName"), HH))
         for k in S2: jobs.append(('s2', k, df, rng, ("notifyNo", "bidName"), None))
+        for k in DRUG_S: jobs.append(('dr', k, df, rng, ("notifyNo", "bidName"), HH))
         for k in INV: jobs.append(('inv', k, df, rng, ("investorName",), HH))
     rng = (D3 + 'T00:00:00', T + 'T23:59:59')
     for k in S1: jobs.append(('s1', k, 'publicDateKqlcnt', rng, ("notifyNo", "bidName"), None))
     for k in BROAD: jobs.append(('br', k, 'publicDateKqlcnt', rng, ("notifyNo", "bidName"), HH))
     for k in S2: jobs.append(('s2', k, 'publicDateKqlcnt', rng, ("notifyNo", "bidName"), None))
+    for k in DRUG_S: jobs.append(('dr', k, 'publicDateKqlcnt', rng, ("notifyNo", "bidName"), HH))
     for k in INV: jobs.append(('inv', k, 'publicDateKqlcnt', rng, ("investorName",), HH))
     def run(j):
         src, k, df, rng, fl, ex = j
@@ -234,14 +253,14 @@ def main():
         pub = d10(x.get('publicDate')) == T; clo = d10(x.get('bidCloseDate')) == T
         kq = d10(x.get('publicDateKqlcnt')); kq3 = bool(kq) and D3 <= kq <= T
         if not (pub or clo or kq3): continue
-        if has(name, NOISE) or x.get('bidField') in ('TV', 'XL', 'PTV'): continue
-        if 'thuốc' in norm(name) and not has(name, ['thuốc thử']) and not has(name, S1[15:24]): continue
+        med = has(inv, INVOK); drug = is_drug(name) or (has(name, DRUG_PKG) and not has(name, S1 + S2 + BROAD))
+        if has(name, [k for k in NOISE if not (drug and k == 'nhà thuốc')]) or x.get('bidField') in ('TV', 'XL', 'PTV'): continue
+        if has(name, ['bảo vệ thực vật', 'thuốc lá', 'thuốc nổ']) or (drug and not med): continue
         if has(inv, ['thú y', 'chăn nuôi', 'thủy sản', 'nông nghiệp']): continue
-        med = has(inv, INVOK)
         s1 = 's1' in src and has(name, S1)
         s2 = 's2' in src and has(name, S2)
         if not (s1 or med): continue
-        cand[n] = dict(x=x, name=name, inv=inv, pub=pub, clo=clo, kq=kq, kq3=kq3, s1=s1, med=med, s2=s2, src=sorted(src))
+        cand[n] = dict(x=x, name=name, inv=inv, pub=pub, clo=clo, kq=kq, kq3=kq3, s1=s1, med=med, s2=s2, drug=drug, src=sorted(src))
     log('sau loc ten', len(cand))
 
     def fetch(n):
@@ -271,9 +290,15 @@ def main():
         trip = [(i['name'], i.get('spec', '') or '', i.get('lot', '') or '') for i in (e.get('items') or [])] + \
                [(g['item'], ' '.join([g.get('model', ''), g.get('kmh', ''), g.get('hang', '')]), g.get('lot', '') or '') for g in (b_.get('goods') or [])]
         if not trip: trip = [(i, '', '') for i in o['items']]
-        ig = [classify(a, sp_, lt) for a, sp_, lt in trip]
+        if o['drug']:
+            # gói thuốc: chỉ tính thuốc ung thư / đích / sinh học; gói gộp thuốc + hóa chất vẫn xét nhóm xét nghiệm
+            mix = has(o['name'], ['hóa chất', 'sinh phẩm', 'xét nghiệm', 'vật tư'])
+            ig = [{G_ONC} if onc_item(t3[0], t3[1] + ' ' + t3[2]) else (classify(*t3) if mix else set()) for t3 in trip]
+            if not (any(ig) or nh or onc(o['name'])): continue
+            if not any(ig) and onc(o['name']): ig = [{G_ONC}]
+        else: ig = [classify(a, sp_, lt) for a, sp_, lt in trip]
         hit = any(ig) or bool(nh)
-        if (o['s1'] or o.get('s2')) and not o['items']:
+        if (o['s1'] or o.get('s2')) and not o['drug'] and not o['items']:
             hit = hit or bool(groups_of(o['name'] + ' ' + ' '.join(o['lots']))) or has(o['name'], S1) or has(o['name'], S2)
         if not hit: continue
         o['nh'] = nh; o['ig'] = ig
@@ -286,6 +311,7 @@ def main():
         name = o['name']; inv = o['inv'] or b.get('investor') or ''
         names = o['items']
         loai = lib.loai_of(names, name) if names else lib.loai_by_pkg(name)
+        if o['drug']: loai = 'Thuốc' if not has(name, ['hóa chất', 'sinh phẩm', 'xét nghiệm', 'vật tư', 'thiết bị']) else ', '.join([z for z in (loai or '').split(', ') if z and z != 'Thuốc'] + ['Thuốc'])
         sp = rows_sp([g for g in o['ig'] if g] or [groups_of(name)], o['nh'])
         lk = f"{x['id']}|{x.get('inputResultId') or ''}|{x['bidForm']}"
         budget = num(first(x.get('bidPrice')) if isinstance(x.get('bidPrice'), list) else x.get('bidPrice'))
@@ -294,7 +320,7 @@ def main():
         if x.get('publicDate'): row.update(startAt=dm(x['publicDate']), publicAt=dfull(x['publicDate']))
         if x.get('bidCloseDate'): row.update(closeAt=dm(x['bidCloseDate']), closeFull=dfull(x['bidCloseDate']), closeTime=x['bidCloseDate'][11:16])
         row['lk'] = lk
-        if not (o['s1'] or o.get('s2')): row['mr'] = 1
+        if not (o['s1'] or o.get('s2') or (o['drug'] and onc(name))): row['mr'] = 1
         if has(inv, QL): row['qlda'] = 1
         if o['nh']: row['nhan'] = o['nh']; row['roche'] = 1
         sc = dict(row)
@@ -319,13 +345,15 @@ def main():
             for g in goods:
                 it = g['item']; t = item_type(it, name)
                 txt = ' '.join([it, g['model'], g['kmh'], g['hang']])
-                gg = classify(it, ' '.join([g['model'], g['kmh'], g['hang']]), g.get('lot', '')); gn = lib.nhan_batch({'a': txt})['a'] if re.search(r'roche|cobas|elecsys|ventana|lightcycler|magna|avenio|chek|liat|tina', txt, re.I) else []
+                gg = classify(it, ' '.join([g['model'], g['kmh'], g['hang']]), g.get('lot', '')); gn = lib.nhan_batch({'a': txt})['a'] if re.search(r'roche|cobas|elecsys|ventana|lightcycler|magna|avenio|chek|liat|tina|combur|eclia|phát quang|herceptin|avastin|mab.?thera|tecentriq|perjeta|kadcyla|phesgo|gazyva|alecensa', txt, re.I) else []
+                if o['drug'] and onc_item(it, txt + ' ' + (g.get('lot') or '')): t = 'Thuốc'; gg = {G_ONC}
+                elif o['drug'] and not gn and not has(name, ['hóa chất', 'sinh phẩm', 'xét nghiệm', 'vật tư']): continue
                 if not gg and not gn: continue
                 spi = rows_sp([gg], gn)
                 if t == 'Thiết bị' and g['dongia'] >= 5e6:
                     equip.append(dict(notifyNo=n, sanpham=spi, model=g['model'], kmh=g['kmh'], hang=g['hang'], xuatxu=g['xuatxu'], sl=g['sl'], dongia=g['dongia'],
                                       thanhtien=round(g['sl'] * g['dongia'], 2), winner=g['winner'], investor=inv, date=dt, lk=lk, item=it, roche=1 if gn else 0))
-                elif t in ('Hóa chất', 'Vật tư') and g['dongia'] > 0:
+                elif t in ('Hóa chất', 'Vật tư', 'Thuốc') and g['dongia'] > 0:
                     supply.append(dict(date=dt, notifyNo=n, lk=lk, loai=t, sanpham=spi, item=it, kmh=g['kmh'], hang=g['hang'], xuatxu=g['xuatxu'], sl=g['sl'],
                                        dongia=g['dongia'], investor=inv, winner=g['winner'], roche=1 if gn else 0))
 
@@ -336,7 +364,9 @@ def main():
         q = v['q']; pkg = q.get('requestQuoteName') or q.get('bidName') or ''
         inv = q.get('investorName') or ''
         if not has(inv, INVOK) or has(pkg, NOISE) or has(inv, ['thú y', 'chăn nuôi', 'thủy sản', 'nông nghiệp']): continue
-        ig = [classify(i['name'], i['desc'] or '', '') for i in v['items']]
+        drug = is_drug(pkg)
+        ig = [{G_ONC} if drug and onc_item(i['name'], i['desc']) else (classify(i['name'], i['desc'] or '', '') if not drug or has(pkg, ['hóa chất', 'sinh phẩm', 'xét nghiệm', 'vật tư']) else set()) for i in v['items']]
+        if drug and not any(ig) and onc(pkg): ig = [{G_ONC}]
         nh = ynh.get(no) or []
         if not (any(ig) or nh): continue
         rf = q.get('requestQuoteFile') or {}
@@ -344,6 +374,7 @@ def main():
                'sanpham': rows_sp([g for g in ig if g], nh), 'name': pkg.strip(), 'investor': inv.strip(), 'ic': q.get('investorCode') or v['x'].get('investorCode') or '',
                'startAt': dm(q.get('publicDate')), 'publicAt': dfull(q.get('publicDate')), 'closeAt': dm(q.get('receptionDateTo')),
                'closeFull': dfull(q.get('receptionDateTo')), 'closeTime': (q.get('receptionDateTo') or '')[11:16], 'lk': q['id'] + '||YCBG'}
+        if drug and not has(pkg, ['hóa chất', 'sinh phẩm', 'xét nghiệm', 'vật tư', 'thiết bị']): row['loai'] = 'Thuốc'
         if isinstance(rf, dict) and rf.get('decisionFileId'): row['ch5'] = {'name': rf.get('decisionFileName'), 'id': rf.get('decisionFileId')}
         if has(inv, QL): row['qlda'] = 1
         if nh: row['nhan'] = nh; row['roche'] = 1

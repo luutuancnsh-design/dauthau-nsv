@@ -11,6 +11,7 @@ const LIST=[
  ['cobas u (nước tiểu)',R(CB+'u[\\s-]*(411|601|701)(?!\\d)')],
  ['cobas t (đông máu)',R(CB+'t[\\s-]*(411|511|711)(?!\\d)')],
  ['cobas m (huyết học)',R(CB+'m[\\s-]*511')],['cobas 6500 (nước tiểu)',R(CB+'6500')],
+ ['cobas 6000',R(CB+'6000')],
  ['cobas 8000',R(CB+'8000|'+CB+'8100')],['cobas infinity',R(CB+'infinity')],
  ['cobas SHPT',R(CB+'(4800|5800|6800|8800|ampliprep|taqman|x[\\s-]*480|z[\\s-]*480|p[\\s-]*480)')],
  ['cobas Liat',R(CB+'liat|(?<![a-z])liat(?![a-z])')],['cobas h 232',R(CB+'h[\\s-]*232')],
@@ -18,9 +19,13 @@ const LIST=[
  ['Ventana',R('ventana')],['BenchMark',R('bench[\\s-]*mark[\\s-]*(ultra|xt|gx|special|lt)?')],
  ['LightCycler',R('light[\\s-]*cycler')],['MagNA Pure',R('magna[\\s-]*pure')],['AVENIO',R('avenio')],
  ['CoaguChek',R('coagu[\\s-]*chek')],['Accu-Chek',R('accu[\\s-]*chek')],
+ ['Combur',R('(?<![a-z])combur')],
+ ['ECLIA (điện hóa phát quang)',R('(?<![a-z])eclia(?![a-z])|điện\\s*(hóa|hoá)\\s*phát\\s*quang|electro[\\s-]*chemiluminescen')],
+ ['Herceptin',R('(?<![a-z])herceptin')],['Avastin',R('(?<![a-z])avastin')],['MabThera',R('(?<![a-z])mab[\\s-]*thera')],['Tecentriq',R('(?<![a-z])tecentriq')],
+ ['Perjeta',R('(?<![a-z])perjeta')],['Kadcyla',R('(?<![a-z])kadcyla')],['Phesgo',R('(?<![a-z])phesgo')],['Gazyva',R('(?<![a-z])gazyva')],['Alecensa',R('(?<![a-z])alecensa')],
  ['Roche',R('(?<![a-z])roche(?![a-z])')],['cobas',R('(?<![a-z])cobas(?![a-z])')]
 ];
-const ORDER=['Roche','cobas','cobas e (miễn dịch)','cobas c (sinh hóa)','cobas pro','cobas pure','cobas integra','cobas b (khí máu)','cobas u (nước tiểu)','cobas t (đông máu)','cobas m (huyết học)','cobas 6500 (nước tiểu)','cobas 8000','cobas infinity','cobas SHPT','cobas Liat','cobas h 232','Elecsys','Tina-quant','Ventana','BenchMark','LightCycler','MagNA Pure','AVENIO','CoaguChek','Accu-Chek'];
+const ORDER=['Roche','cobas','cobas e (miễn dịch)','cobas c (sinh hóa)','cobas pro','cobas pure','cobas integra','cobas b (khí máu)','cobas u (nước tiểu)','cobas t (đông máu)','cobas m (huyết học)','cobas 6500 (nước tiểu)','cobas 6000','cobas 8000','cobas infinity','cobas SHPT','cobas Liat','cobas h 232','Elecsys','Tina-quant','Ventana','BenchMark','LightCycler','MagNA Pure','AVENIO','CoaguChek','Accu-Chek','Combur','ECLIA (điện hóa phát quang)','Herceptin','Avastin','MabThera','Tecentriq','Perjeta','Kadcyla','Phesgo','Gazyva','Alecensa'];
 function nhan(text){
  const t=String(text||'');if(!t)return[];const s=new Set();
  for(const [k,re] of LIST)if(re.test(t))s.add(k);
