@@ -275,6 +275,7 @@ footer{text-align:center;color:var(--muted);font-size:.76rem;padding:6px 0 0}
  .more{width:calc(100% - 24px);margin:10px 12px 12px;min-height:42px}
  footer{padding-bottom:10px}
 }
+.subbox{margin:4px 18px 10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}.subh{font-weight:700}.subrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.subrow input[type=email]{flex:1 1 220px;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);font:inherit}.subck{font-size:.85rem;display:flex;gap:6px;align-items:center}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f766e"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
 </head>
@@ -348,6 +349,12 @@ footer{text-align:center;color:var(--muted);font-size:.76rem;padding:6px 0 0}
   <div class="fw-top">
    <div><h2>Bệnh viện đang theo dõi <span class="num-pill" id="fw-n">0</span></h2><p class="note" id="fw-st">Danh sách lưu ngay trên trình duyệt này, mỗi người một danh sách riêng</p></div>
    <div class="fw-act"><button type="button" class="bellb" id="fw-bell" aria-label="Thông báo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bd" id="fw-bd" hidden></span></button><button type="button" class="fbtn2" id="fw-addb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Thêm bệnh viện</button></div>
+  </div>
+  <div class="subbox" id="sub-box">
+   <div class="subh">✉️ Nhận email khi có báo giá, TBMT, kết quả mới</div>
+   <p class="note" style="margin:2px 0 8px">Gửi tóm tắt sau mỗi lần cập nhật cho các đơn vị anh/chị đang theo dõi ở dưới. Lần đầu sẽ có email xác nhận, bấm link trong email để bắt đầu nhận.</p>
+   <div class="subrow"><input id="sub-em" type="email" placeholder="email@congty.vn" autocomplete="email"><button type="button" class="fbtn2" id="sub-go">Đăng ký email</button></div>
+   <div class="note" id="sub-st" style="margin-top:6px"></div>
   </div>
   <div class="fw-b" id="fw-main">
    <div class="fchips" id="fw-orgs"></div>
@@ -504,7 +511,7 @@ Promise.all(['start','close','results','award','report','detail','match','mothau
 /* ===== THEO DÕI BỆNH VIỆN (mỗi trình duyệt một danh sách riêng) ===== */
 const FW=(()=>{
  const KIND={ycbg:'Báo giá',tbmt:'TBMT/HSMT',open:'Mở thầu',kq:'KQLCNT'},KLONG={ycbg:'Đăng tải yêu cầu báo giá',tbmt:'Đăng tải TBMT/HSMT',open:'Mở thầu',kq:'Đăng tải kết quả LCNT'};
- const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+ const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(k==='dt_follow'&&window.subSync)window.subSync(v)}};
  let follows=LS.get('dt_follow',[]),seen=LS.get('dt_fw_seen',''),meta=null,ev=[],keys=null,dv=null,fo='',fk='',add=false,loaded=false,ready=false;
  const nrm=(t)=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'d').toLowerCase();
  const bk=(c)=>[...String(c)].reduce((a,ch)=>a+ch.charCodeAt(0),0)%((meta&&meta.nb)||64);
@@ -575,6 +582,22 @@ const FW=(()=>{
    tmr=setInterval(async()=>{if(document.hidden&&!('Notification' in window&&Notification.permission==='granted'))return;const old=meta&&meta.u;await loadMeta();if(meta&&meta.u!==old&&follows.length)refresh(true)},5*60e3)},
   show(){draw();if(follows.length&&!loaded)refresh()},
   leave(){if(add)setAdd(false)}}
+})();
+</script>
+<script>
+/* ===== ĐĂNG KÝ EMAIL (gọi API đặt ở worker dauthau-roche, danh sách riêng của web chung) ===== */
+(()=>{const API='https://dauthau-roche.luutuan-cnsh.workers.dev',K='dt_sub';const $=(i)=>document.getElementById(i);const g=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},p=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+ let st=g(K,null);const fl=()=>g('dt_follow',[]);const say=(t)=>{$('sub-st').textContent=t};
+ const post=(u,b)=>fetch(API+u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...b,site:'chung'})}).then((r)=>r.json().catch(()=>({ok:false,error:'Lỗi máy chủ'}))).catch(()=>({ok:false,error:'Không kết nối được máy chủ'}));
+ function show(){if(!st){say('Chưa đăng ký email trên thiết bị này.');return}$('sub-em').value=st.email;
+  say(st.status==='active'?'Đang nhận email tại '+st.email+' ('+fl().length+' đơn vị). Danh sách theo dõi tự đồng bộ. Hủy bằng link cuối mỗi email.':'Đã ghi nhận '+st.email+'. Email xác nhận được gửi ở lần cập nhật kế tiếp (khoảng 9:40, 12:40, 16:40); hãy bấm link trong đó để bắt đầu nhận, nhớ kiểm tra cả Spam/Quảng cáo.')}
+ async function sub(){const email=$('sub-em').value.trim();if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)){say('Email chưa đúng định dạng.');return}
+  if(!fl().length){say('Hãy theo dõi ít nhất một bệnh viện trước khi đăng ký email.');return}
+  $('sub-go').disabled=true;say('Đang gửi…');const r=await post('/api/subscribe',{email,follows:fl(),token:st&&st.email===email.toLowerCase()?st.token:''});$('sub-go').disabled=false;
+  if(!r.ok){say(r.error||'Chưa đăng ký được, thử lại sau.');return}st={email:email.toLowerCase(),token:r.token,status:r.status};p(K,st);show()}
+ let tm;window.subSync=()=>{if(!st)return;clearTimeout(tm);tm=setTimeout(async()=>{const r=await post('/api/subscribe',{email:st.email,follows:fl(),token:st.token});if(r.ok){st.token=r.token;st.status=r.status;p(K,st);show()}},800)};
+ $('sub-go').addEventListener('click',sub);$('sub-em').addEventListener('keydown',(e)=>{if(e.key==='Enter')sub()});
+ if(st)post('/api/status',{email:st.email,token:st.token}).then((r)=>{if(r&&r.ok&&r.status!=='none'){st.status=r.status;p(K,st)}else if(r&&r.ok&&r.status==='none'){st=null;try{localStorage.removeItem(K)}catch(e){}}show()});else show();
 })();
 </script>
 <script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
