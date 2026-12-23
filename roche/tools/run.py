@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Thu thập dữ liệu đấu thầu liên quan Roche từ muasamcong và ghi vào roche/data/.
 Chạy: python3 roche/tools/run.py   (từ gốc repo dauthau-nsv)
-Chỉ ghi trong roche/data/. Không đụng data/ của site cũ."""
+Ghi trong roche/data/ và data/hd/ (bảng tin theo dõi bệnh viện của web chung). Không đụng phần còn lại của data/."""
 import os, sys, json, re, datetime, concurrent.futures as cf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import api, lib, details
@@ -10,7 +10,6 @@ from lib import norm, has, item_type, num, cl, jparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)                      # roche/
 DATA = os.path.join(ROOT, 'data')
-OLD_HD = os.path.join(os.path.dirname(ROOT), 'data', 'hd', 'donvi.json')
 NOW = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=7)
 NOW = NOW.replace(tzinfo=None)
 T = NOW.strftime('%Y-%m-%d')
@@ -382,7 +381,7 @@ def main():
 
     merge(start, close, results, award, equip, supply)
     mothau()
-    hd(C, Y)
+    hd()
     report()
 
 # ---------------- 3. gộp ----------------
@@ -479,64 +478,11 @@ def mothau():
             sv('ct/' + x['notifyNo'] + '.json', ct)
     sv('mothau.json', mo); STATS['mothau_new'] = n_new; STATS['mothau_todo'] = len(todo)
 
-# ---------------- 5. bảng tin theo dõi bệnh viện (data/hd) ----------------
-def bk(code, nb=64): return sum(ord(c) for c in code) % nb
-def hd(C, Y):
-    ev = []
-    for n, v in C.items():
-        x = v['x']; code = x.get('investorCode') or ''; inv = first(x.get('investorName'))
-        if not code or not has(inv, INVOK): continue
-        if x.get('bidField') in ('XL', 'TV', 'PTV') or (x.get('investField') or [''])[0] in ('XL', 'TV'): continue
-        name = first(x.get('bidName')); form = x.get('bidForm') or ''
-        if has(name, ['xây lắp', 'xây dựng', 'cải tạo', 'thi công', 'tư vấn', 'giám sát', 'thiết kế', 'sửa chữa nhà', 'lắp đặt hệ thống điện']): continue
-        bud = num(first(x.get('bidPrice')) if isinstance(x.get('bidPrice'), list) else x.get('bidPrice'))
-        if d10(x.get('publicDate')) == T:
-            ev.append(['tbmt', n, code, name, '', x['publicDate'], x.get('bidCloseDate') or '', form, x['id'], '', bud, '', 0, str(x.get('notifyVersion') or '')])
-        if d10(x.get('publicDateKqlcnt')) == T:
-            ev.append(['kq', n, code, name, '', x['publicDateKqlcnt'], x.get('bidCloseDate') or '', form, x['id'], x.get('inputResultId') or '',
-                       bud, '; '.join(x.get('contractorName') or []) if isinstance(x.get('contractorName'), list) else (x.get('contractorName') or ''),
-                       num(first(x.get('bidWinningPrice'))), ''])
-        if d10(x.get('bidCloseDate')) == T and form in ('DTRR', 'CHCT', 'CGTTRG', 'DTHC'):
-            ev.append(['open', n, code, name, '', x['bidCloseDate'], x['bidCloseDate'], form, x['id'], '', bud, '', 0, ''])
-    for no, v in Y.items():
-        q = v['q']; code = q.get('investorCode') or v['x'].get('investorCode') or ''
-        if not code or not has(q.get('investorName') or '', INVOK): continue
-        ev.append(['ycbg', no, code, q.get('bidName') or q.get('requestQuoteName') or '', q.get('requestQuoteName') or '', q.get('publicDate') or '',
-                   q.get('receptionDateTo') or '', 'YCBG', q['id'], '', 0, '', 0, ''])
-    lim = (NOW - datetime.timedelta(days=21)).strftime('%Y-%m-%d')
-    buckets = {}
-    for b in range(64):
-        buckets[b] = [r for r in ld(f'hd/b/{b:02d}.json', []) if (r[5] or '')[:10] >= lim]
-    for r in ev:
-        b = bk(r[2]); key = (r[0], r[1], r[13])
-        buckets[b] = [z for z in buckets[b] if (z[0], z[1], z[13]) != key] + [r]
-    tot = 0
-    for b, rs in buckets.items():
-        rs.sort(key=lambda r: r[5], reverse=True); sv(f'hd/b/{b:02d}.json', rs); sv(f'hd/t/{b:02d}.json', []); tot += len(rs)
-    dv = {r[0]: r for r in ld('hd/donvi.json', [])}
-    if not dv and os.path.exists(OLD_HD):
-        dv = {r[0]: r for r in json.load(open(OLD_HD))}
-    cnt = {}
-    lim14 = (NOW - datetime.timedelta(days=14)).strftime('%Y-%m-%d')
-    for rs in buckets.values():
-        for r in rs:
-            if (r[5] or '')[:10] >= lim14: cnt[r[2]] = cnt.get(r[2], 0) + 1
-    names = {}
-    for n, v in C.items():
-        x = v['x']
-        if x.get('investorCode'): names[x['investorCode']] = (first(x.get('investorName')), (x.get('locations') or [{}])[0].get('provName', '') if isinstance(x.get('locations'), list) else '')
-    for no, v in Y.items():
-        q = v['q']; c = q.get('investorCode') or v['x'].get('investorCode')
-        if c: names[c] = (q.get('investorName') or '', ((v['x'].get('locations') or [{}])[0] or {}).get('provName', ''))
-    for c, (nm, pv) in names.items():
-        if not has(nm, INVOK): continue
-        old = dv.get(c)
-        dv[c] = [c, nm.strip(), pv or (old[2] if old else ''), cnt.get(c, 0)]
-    for c, r in dv.items(): r[3] = cnt.get(c, 0)
-    out = sorted(dv.values(), key=lambda r: (-r[3], r[1]))
-    sv('hd/donvi.json', out)
-    sv('hd/meta.json', {'dv': len(out), 'n': tot, 'nb': 64, 'u': NOW.strftime('%Y-%m-%dT%H:%M:%S')})
-    STATS['hd_events_today'] = len(ev)
+# ---------------- 5. bảng tin theo dõi bệnh viện (hd.py, ghi cả data/hd của web chung) ----------------
+def hd():
+    import hd as H
+    try: STATS.update(H.main())
+    except Exception as e: STATS['hd_loi'] = repr(e); log('LOI HD', repr(e))
 
 def report():
     old = ld('report.json', [{}])

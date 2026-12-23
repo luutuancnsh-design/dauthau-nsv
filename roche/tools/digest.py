@@ -27,7 +27,7 @@ def main():
     # sự kiện theo đơn vị
     ev = {}
     for b in range(64):
-        for r in ld(f'hd/b/{b:02d}.json', []):
+        for r in ld(f'hd/t/{b:02d}.json', []) + ld(f'hd/b/{b:02d}.json', []):
             if last < (r[5] or '')[:19] <= (now or '9999'):
                 ev.setdefault(r[2], []).append(r)
     # gói Roche mới (cho người chọn "mọi gói liên quan Roche")
